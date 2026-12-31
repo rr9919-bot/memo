@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>業務用スケール（定規）</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: sans-serif;
+      background-color: #f8f9fa;
+      color: #222;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+    /* 左端の定規エリア */
+    #ruler-area {
+      position: relative;
+      width: 110px;
+      height: 100%;
+      background-color: #fff;
+      border-right: 2px solid #333;
+      box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+    }
+    .tick {
+      position: absolute;
+      left: 0;
+      background-color: #333;
+      height: 1px;
+    }
+    .tick.mm5 {
+      height: 1.5px;
+      background-color: #0056b3;
+    }
+    .tick.cm {
+      height: 2px;
+      background-color: #d9534f;
+    }
+    .label {
+      position: absolute;
+      font-size: 13px;
+      font-weight: bold;
+      transform: translateY(-50%);
+    }
+    .label.cm-label {
+      left: 48px;
+      color: #d9534f;
+      font-size: 15px;
+    }
+    .label.mm5-label {
+      left: 36px;
+      color: #0056b3;
+      font-size: 11px;
+    }
+    /* 右側の操作・調整パネル */
+    #control-area {
+      flex: 1;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .box {
+      background: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+    h1 {
+      font-size: 18px;
+      margin: 0 0 10px 0;
+    }
+    p {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #555;
+      margin: 0 0 10px 0;
+    }
+    input[type="range"] {
+      width: 100%;
+      margin: 10px 0;
+    }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    button {
+      flex: 1;
+      padding: 10px;
+      font-size: 14px;
+      background: #eee;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:active {
+      background: #ddd;
+    }
+    .guide-line {
+      margin-top: 15px;
+      padding-top: 10px;
+      border-top: 1px dashed #ccc;
+      font-size: 12px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="ruler-area"></div>
+
+  <div id="control-area">
+    <div class="box">
+      <h1>業務用 0.5cmスケール</h1>
+      <p>画面の<strong>一番上（0cm）</strong>に商品の端を合わせて測定してください。</p>
+      <div class="guide-line">
+        <strong>【色の見方】</strong><br>
+        ・<span style="color:#d9534f; font-weight:bold;">赤線</span>：1cm（10mm）単位<br>
+        ・<span style="color:#0056b3; font-weight:bold;">青線</span>：0.5cm（5mm）単位<br>
+        ・黒線：1mm単位
+      </div>
+    </div>
+
+    <div class="box">
+      <h1>初期設定：目盛りの微調整</h1>
+      <p>手持ちのメジャーを画面に当て、下のスライダーで実物と目盛りを一致させてください（設定は自動保存されます）。</p>
+      <input type="range" id="px-slider" min="45" max="85" step="0.1" value="62">
+      <div style="font-size: 12px; text-align: right;">1cmあたりのピクセル数: <span id="px-val">62.0</span> px</div>
+      <div class="btn-group">
+        <button onclick="adjust(-0.2)">－ 少し縮める</button>
+        <button onclick="adjust(0.2)">＋ 少し伸ばす</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const rulerArea = document.getElementById('ruler-area');
+    const slider = document.getElementById('px-slider');
+    const pxVal = document.getElementById('px-val');
+
+    // 保存された設定を読み込む（なければ初期値62.0）
+    let pxPerCm = parseFloat(localStorage.getItem('custom_px_per_cm')) || 62.0;
+    slider.value = pxPerCm;
+
+    function drawRuler(ppc) {
+      rulerArea.innerHTML = '';
+      pxVal.textContent = ppc.toFixed(1);
+      const maxMm = Math.floor((window.innerHeight / ppc) * 10);
+
+      for (let mm = 0; mm <= maxMm; mm++) {
+        const tick = document.createElement('div');
+        tick.className = 'tick';
+        const topPos = (mm / 10) * ppc;
+        tick.style.top = topPos + 'px';
+
+        if (mm % 10 === 0) {
+          tick.classList.add('cm');
+          tick.style.width = '42px';
+          const label = document.createElement('div');
+          label.className = 'label cm-label';
+          label.style.top = (mm === 0 ? topPos + 8 : topPos) + 'px';
+          label.textContent = (mm / 10) + ' cm';
+          rulerArea.appendChild(label);
+        } else if (mm % 5 === 0) {
+          tick.classList.add('mm5');
+          tick.style.width = '30px';
+          const label = document.createElement('div');
+          label.className = 'label mm5-label';
+          label.style.top = topPos + 'px';
+          label.textContent = (mm / 10).toFixed(1);
+          rulerArea.appendChild(label);
+        } else {
+          tick.style.width = '18px';
+        }
+        rulerArea.appendChild(tick);
+      }
+    }
+
+    function updateScale(val) {
+      pxPerCm = parseFloat(val);
+      slider.value = pxPerCm;
+      localStorage.setItem('custom_px_per_cm', pxPerCm);
+      drawRuler(pxPerCm);
+    }
+
+    function adjust(delta) {
+      updateScale(pxPerCm + delta);
+    }
+
+    slider.addEventListener('input', (e) => updateScale(e.target.value));
+    window.addEventListener('resize', () => drawRuler(pxPerCm));
+
+    // 初期描画
+    drawRuler(pxPerCm);
+  </script>
+</body>
+</html>
